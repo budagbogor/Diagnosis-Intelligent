@@ -28,6 +28,9 @@ const Index = () => {
             <a href="#next" className="transition-colors hover:text-primary">
               Langkah Berikutnya
             </a>
+            <Link to="/wizard" className="transition-colors hover:text-primary">
+              Diagnostic Wizard
+            </Link>
             <Link to="/admin/problems" className="transition-colors hover:text-primary">
               Admin Problems
             </Link>
@@ -69,9 +72,11 @@ const Index = () => {
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
-              <Button variant="ghost" size="lg" className="gap-2">
-                Jelajahi Fitur Pertama
-                <Workflow className="h-4 w-4" />
+              <Button asChild variant="ghost" size="lg" className="gap-2">
+                <Link to="/wizard">
+                  Jalankan Diagnostic Wizard
+                  <Workflow className="h-4 w-4" />
+                </Link>
               </Button>
             </div>
             <div className="grid gap-3 text-xs text-muted-foreground sm:grid-cols-3">

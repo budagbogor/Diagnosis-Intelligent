@@ -8,9 +8,10 @@ import NotFound from "./pages/NotFound";
 import AdminProblems from "./pages/AdminProblems";
 import AdminProblemDetail from "./pages/AdminProblemDetail";
 import AdminImport from "./pages/AdminImport";
- 
+import DiagnosticWizard from "./pages/DiagnosticWizard";
+
 const queryClient = new QueryClient();
- 
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -19,6 +20,7 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/wizard" element={<DiagnosticWizard />} />
           <Route path="/admin/problems" element={<AdminProblems />} />
           <Route path="/admin/problems/:id" element={<AdminProblemDetail />} />
           <Route path="/admin/import" element={<AdminImport />} />
@@ -29,5 +31,5 @@ const App = () => (
     </TooltipProvider>
   </QueryClientProvider>
 );
- 
+
 export default App;
