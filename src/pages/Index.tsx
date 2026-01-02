@@ -2,6 +2,7 @@ import { Surface } from "@/components/Surface";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Database, Search, Cpu, Workflow, Gauge } from "lucide-react";
 import { Link } from "react-router-dom";
+import { DiagnosticAssistant } from "@/components/DiagnosticAssistant";
 
 const Index = () => {
   return (
@@ -274,17 +275,17 @@ const Index = () => {
 
           <Surface intent="primary" padding="lg" interactive className="relative overflow-hidden">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_hsl(var(--glow-primary)/0.22),_transparent_60%)]" />
-            <div className="relative space-y-3 text-sm">
+            <div className="relative space-y-4 text-sm">
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary/80">Signature Use Case</p>
               <p className="text-base font-semibold text-foreground">AI Diagnostic Assistant</p>
               <p className="text-muted-foreground">
                 Gunakan struktur problems, symptoms, technical_theory, dan vehicle_models sebagai knowledge graph yang diakses AI
-                (Lovable AI / Claude) untuk memberikan rekomendasi diagnosa dan langkah perbaikan.
+                Diagnostic Assistant. Mulai uji alur diagnosa awal langsung dari beranda.
               </p>
-              <Button variant="hero" size="sm" className="mt-1">
-                Siapkan Endpoint AI Nanti
-                <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-              </Button>
+              {/* Inline AI Diagnostic Assistant panel */}
+              {/* eslint-disable-next-line @typescript-eslint/ban-ts-comment */}
+              {/* @ts-ignore - imported via relative path to avoid circular deps */}
+              <DiagnosticAssistant />
             </div>
           </Surface>
         </section>
