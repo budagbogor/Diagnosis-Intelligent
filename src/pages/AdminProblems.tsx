@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { AlertCircle, Plus, Trash2, ArrowRight } from "lucide-react";
+import { AlertCircle, Plus, Trash2, ArrowRight, Upload } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const severityOptions = ["Low", "Medium", "High", "Critical"] as const;
@@ -154,17 +154,19 @@ const AdminProblems = () => {
         </div>
 
         <Surface intent="primary" padding="lg" interactive className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-primary-foreground/80">Tambah Problem</h2>
               <p className="text-xs text-primary-foreground/80">
                 Gunakan format kode konsisten (mis. ENG-001, TRANS-002) untuk memudahkan pencarian dan integrasi alat scan.
               </p>
             </div>
-            <Badge variant="outline" className="text-[11px] uppercase tracking-[0.18em]">
-              <Plus className="mr-1 h-3 w-3" />
-              New Entry
-            </Badge>
+            <Button asChild variant="outline" size="sm" className="gap-1.5 border-primary/50 text-[11px] uppercase tracking-[0.18em]">
+              <Link to="/admin/import">
+                <Upload className="h-3 w-3" />
+                Import / Seed Data
+              </Link>
+            </Button>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 md:grid-cols-2">
