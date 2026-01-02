@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { AlertCircle, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, Plus, Trash2, ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const severityOptions = ["Low", "Medium", "High", "Critical"] as const;
 
@@ -260,9 +261,7 @@ const AdminProblems = () => {
         <Surface intent="neutral" padding="lg" className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">Daftar Problems</h2>
-            <p className="text-xs text-muted-foreground">
-              {problems?.length ? `${problems.length} entry` : "Belum ada data"}
-            </p>
+            <p className="text-xs text-muted-foreground">{problems?.length ? `${problems.length} entry` : "Belum ada data"}</p>
           </div>
 
           {isLoading && <p className="text-sm text-muted-foreground">Memuat data problems...</p>}
@@ -282,6 +281,7 @@ const AdminProblems = () => {
                     <TableHead className="text-xs uppercase tracking-[0.16em]">Nama Masalah</TableHead>
                     <TableHead className="w-[130px] text-xs uppercase tracking-[0.16em]">Sistem</TableHead>
                     <TableHead className="w-[120px] text-xs uppercase tracking-[0.16em]">Severity</TableHead>
+                    <TableHead className="w-[80px] text-right text-xs uppercase tracking-[0.16em]">Detail</TableHead>
                     <TableHead className="w-[60px] text-right text-xs uppercase tracking-[0.16em]">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -289,7 +289,14 @@ const AdminProblems = () => {
                   {problems.map((p) => (
                     <TableRow key={p.problem_id} className="group">
                       <TableCell className="font-mono text-xs text-muted-foreground">{p.problem_code}</TableCell>
-                      <TableCell className="text-sm">{p.problem_name}</TableCell>
+                      <TableCell className="text-sm">
+                        <Button asChild variant="ghost" size="sm" className="h-7 px-0 text-sm text-foreground">
+                          <Link to={`/admin/problems/${p.problem_id}`} className="inline-flex items-center gap-1">
+                            <span className="truncate">{p.problem_name}</span>
+                            <ArrowRight className="h-3 w-3 text-muted-foreground group-hover:text-primary" />
+                          </Link>
+                        </Button>
+                      </TableCell>
                       <TableCell className="text-xs text-muted-foreground">{p.system_category}</TableCell>
                       <TableCell>
                         <Badge
@@ -298,6 +305,11 @@ const AdminProblems = () => {
                         >
                           {p.severity_level}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="text-right text-xs">
+                        <Button asChild variant="outline" size="sm" className="h-7 px-2 text-[11px]">
+                          <Link to={`/admin/problems/${p.problem_id}`}>Lihat Detail</Link>
+                        </Button>
                       </TableCell>
                       <TableCell className="text-right">
                         <Button

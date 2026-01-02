@@ -1,6 +1,7 @@
 import { Surface } from "@/components/Surface";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Database, Search, Cpu, Workflow, Gauge } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const Index = () => {
   return (
@@ -26,14 +27,19 @@ const Index = () => {
             <a href="#next" className="transition-colors hover:text-primary">
               Langkah Berikutnya
             </a>
+            <Link to="/admin/problems" className="transition-colors hover:text-primary">
+              Admin Problems
+            </Link>
           </nav>
           <div className="flex items-center gap-3">
             <Button variant="outline" size="sm" className="hidden md:inline-flex">
               Dokumentasi
             </Button>
-            <Button variant="hero" size="sm">
-              Mulai Rancang Skema
-              <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+            <Button asChild variant="hero" size="sm">
+              <Link to="/admin/problems">
+                Mulai Rancang Skema
+                <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+              </Link>
             </Button>
           </div>
         </div>
@@ -56,9 +62,11 @@ const Index = () => {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <Button variant="hero" size="lg" className="gap-2">
-                Lihat Peta Relasi
-                <ArrowRight className="h-4 w-4" />
+              <Button asChild variant="hero" size="lg" className="gap-2">
+                <Link to="/admin/problems">
+                  Lihat Peta Relasi
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
               </Button>
               <Button variant="ghost" size="lg" className="gap-2">
                 Jelajahi Fitur Pertama
