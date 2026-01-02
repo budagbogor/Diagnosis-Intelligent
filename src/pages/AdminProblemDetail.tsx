@@ -110,6 +110,43 @@ const safetySchema = z.object({
     .or(z.literal("") as z.ZodType<string | undefined>),
 });
 
+const theorySchema = z.object({
+  theory_title: z.string().trim().min(1, "Judul teori wajib diisi").max(200, "Maksimal 200 karakter"),
+  technical_explanation: z
+    .string()
+    .trim()
+    .min(1, "Penjelasan teknis wajib diisi")
+    .max(4000, "Maksimal 4000 karakter"),
+  system_operation: z.string().trim().max(3000, "Maksimal 3000 karakter").optional().or(z.literal("") as z.ZodType<string | undefined>),
+  failure_mechanism: z
+    .string()
+    .trim()
+    .max(3000, "Maksimal 3000 karakter")
+    .optional()
+    .or(z.literal("") as z.ZodType<string | undefined>),
+  preventive_measures: z
+    .string()
+    .trim()
+    .max(3000, "Maksimal 3000 karakter")
+    .optional()
+    .or(z.literal("") as z.ZodType<string | undefined>),
+  reference_links: z
+    .string()
+    .trim()
+    .max(2000, "Maksimal 2000 karakter")
+    .optional()
+    .or(z.literal("") as z.ZodType<string | undefined>),
+});
+
+const vehicleModelSchema = z.object({
+  manufacturer: z.string().trim().min(1, "Pabrikan wajib diisi").max(150, "Maksimal 150 karakter"),
+  model_name: z.string().trim().min(1, "Model wajib diisi").max(150, "Maksimal 150 karakter"),
+  year_range: z.string().trim().max(50, "Maksimal 50 karakter").optional().or(z.literal("") as z.ZodType<string | undefined>),
+  engine_type: z.string().trim().max(100, "Maksimal 100 karakter").optional().or(z.literal("") as z.ZodType<string | undefined>),
+  transmission_type: z.string().trim().max(100, "Maksimal 100 karakter").optional().or(z.literal("") as z.ZodType<string | undefined>),
+  market_region: z.string().trim().max(100, "Maksimal 100 karakter").optional().or(z.literal("") as z.ZodType<string | undefined>),
+});
+
 // ==== Types ====
 type SymptomFormValues = z.infer<typeof symptomSchema>;
 type DtcFormValues = z.infer<typeof dtcSchema>;
@@ -117,6 +154,8 @@ type SensorFormValues = z.infer<typeof sensorSchema>;
 type ActuatorFormValues = z.infer<typeof actuatorSchema>;
 type SolutionFormValues = z.infer<typeof solutionSchema>;
 type SafetyFormValues = z.infer<typeof safetySchema>;
+type TheoryFormValues = z.infer<typeof theorySchema>;
+type VehicleModelFormValues = z.infer<typeof vehicleModelSchema>;
 
 type ProblemHeader = {
   problem_id: string;
@@ -175,6 +214,26 @@ type SafetyRow = {
   ppe_required: string | null;
   hazard_type: string | null;
   emergency_procedure: string | null;
+};
+
+type TheoryRow = {
+  theory_id: string;
+  theory_title: string;
+  technical_explanation: string | null;
+  system_operation: string | null;
+  failure_mechanism: string | null;
+  preventive_measures: string | null;
+  reference_links: string | null;
+};
+
+type VehicleModelRow = {
+  model_id: string;
+  manufacturer: string;
+  model_name: string;
+  year_range: string | null;
+  engine_type: string | null;
+  transmission_type: string | null;
+  market_region: string | null;
 };
 
 // ==== Fetch helpers ====
@@ -258,6 +317,30 @@ const fetchSafety = async (problemId: string): Promise<SafetyRow[]> => {
   return data ?? [];
 };
 
+const fetchTheories = async (problemId: string): Promise<TheoryRow[]> => {
+  const { data, error } = await supabase
+    .from("technical_theory")
+    .select(
+      "theory_id, theory_title, technical_explanation, system_operation, failure_mechanism, preventive_measures, reference_links",
+    )
+    .eq("problem_id", problemId)
+    .order("theory_id", { ascending: true });
+
+  if (error) throw error;
+  return data ?? [];
+};
+
+const fetchVehicleModels = async (problemId: string): Promise<VehicleModelRow[]> => {
+  const { data, error } = await supabase
+    .from("vehicle_models")
+    .select("model_id, manufacturer, model_name, year_range, engine_type, transmission_type, market_region")
+    .eq("problem_id", problemId)
+    .order("manufacturer", { ascending: true });
+
+  if (error) throw error;
+  return data ?? [];
+};
+
 // ==== Component ====
 const AdminProblemDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -308,6 +391,20 @@ const AdminProblemDetail = () => {
     formState: { errors: safetyErrors, isSubmitting: isSubmittingSafety },
   } = useForm<SafetyFormValues>({ resolver: zodResolver(safetySchema) });
 
+  const {
+    register: registerTheory,
+    handleSubmit: handleSubmitTheory,
+    reset: resetTheory,
+    formState: { errors: theoryErrors, isSubmitting: isSubmittingTheory },
+  } = useForm<TheoryFormValues>({ resolver: zodResolver(theorySchema) });
+
+  const {
+    register: registerVehicle,
+    handleSubmit: handleSubmitVehicle,
+    reset: resetVehicle,
+    formState: { errors: vehicleErrors, isSubmitting: isSubmittingVehicle },
+  } = useForm<VehicleModelFormValues>({ resolver: zodResolver(vehicleModelSchema) });
+
   // Queries
   const {
     data: problem,
@@ -356,7 +453,19 @@ const AdminProblemDetail = () => {
     enabled: Boolean(problemId),
   });
 
-  // Mutations
+  const { data: theories, isLoading: isLoadingTheories } = useQuery({
+    queryKey: ["technical_theory", problemId],
+    queryFn: () => fetchTheories(problemId),
+    enabled: Boolean(problemId),
+  });
+
+  const { data: vehicleModels, isLoading: isLoadingVehicles } = useQuery({
+    queryKey: ["vehicle_models", problemId],
+    queryFn: () => fetchVehicleModels(problemId),
+    enabled: Boolean(problemId),
+  });
+
+  // Mutations (create)
   const createSymptom = useMutation({
     mutationFn: async (values: SymptomFormValues) => {
       const payload = {
@@ -516,6 +625,63 @@ const AdminProblemDetail = () => {
     },
   });
 
+  const createTheory = useMutation({
+    mutationFn: async (values: TheoryFormValues) => {
+      const payload = {
+        problem_id: problemId,
+        theory_title: values.theory_title.trim(),
+        technical_explanation: values.technical_explanation.trim(),
+        system_operation: values.system_operation?.trim() || null,
+        failure_mechanism: values.failure_mechanism?.trim() || null,
+        preventive_measures: values.preventive_measures?.trim() || null,
+        reference_links: values.reference_links?.trim() || null,
+      };
+      const { error } = await supabase.from("technical_theory").insert(payload);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["technical_theory", problemId] });
+      toast({ title: "Technical theory ditambahkan", description: "Teori teknis baru berhasil disimpan." });
+      resetTheory();
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Gagal menyimpan technical theory",
+        description: err?.message ?? "Terjadi kesalahan saat menyimpan teori teknis.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createVehicleModel = useMutation({
+    mutationFn: async (values: VehicleModelFormValues) => {
+      const payload = {
+        problem_id: problemId,
+        manufacturer: values.manufacturer.trim(),
+        model_name: values.model_name.trim(),
+        year_range: values.year_range?.trim() || null,
+        engine_type: values.engine_type?.trim() || null,
+        transmission_type: values.transmission_type?.trim() || null,
+        market_region: values.market_region?.trim() || null,
+      };
+      const { error } = await supabase.from("vehicle_models").insert(payload);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["vehicle_models", problemId] });
+      toast({ title: "Vehicle model ditambahkan", description: "Model kendaraan baru berhasil disimpan." });
+      resetVehicle();
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Gagal menyimpan vehicle model",
+        description: err?.message ?? "Terjadi kesalahan saat menyimpan vehicle model.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Mutations (delete)
   const deleteSymptom = useMutation({
     mutationFn: async (symptomId: string) => {
       const { error } = await supabase.from("symptoms").delete().eq("symptom_id", symptomId);
@@ -624,6 +790,42 @@ const AdminProblemDetail = () => {
     },
   });
 
+  const deleteTheory = useMutation({
+    mutationFn: async (theoryId: string) => {
+      const { error } = await supabase.from("technical_theory").delete().eq("theory_id", theoryId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["technical_theory", problemId] });
+      toast({ title: "Technical theory dihapus", description: "Teori teknis berhasil dihapus." });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Gagal menghapus technical theory",
+        description: err?.message ?? "Terjadi kesalahan saat menghapus teori teknis.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteVehicleModel = useMutation({
+    mutationFn: async (modelId: string) => {
+      const { error } = await supabase.from("vehicle_models").delete().eq("model_id", modelId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["vehicle_models", problemId] });
+      toast({ title: "Vehicle model dihapus", description: "Model kendaraan berhasil dihapus." });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Gagal menghapus vehicle model",
+        description: err?.message ?? "Terjadi kesalahan saat menghapus vehicle model.",
+        variant: "destructive",
+      });
+    },
+  });
+
   useEffect(() => {
     if (!problemId) {
       toast({
@@ -678,7 +880,9 @@ const AdminProblemDetail = () => {
             <TabsTrigger value="sensors">Sensors</TabsTrigger>
             <TabsTrigger value="actuators">Actuators</TabsTrigger>
             <TabsTrigger value="solutions">Solutions</TabsTrigger>
-            <TabsTrigger value="safety">Safety Precautions</TabsTrigger>
+            <TabsTrigger value="safety">Safety</TabsTrigger>
+            <TabsTrigger value="theory">Technical Theory</TabsTrigger>
+            <TabsTrigger value="vehicles">Vehicle Models</TabsTrigger>
           </TabsList>
 
           {/* Symptoms */}
@@ -1330,7 +1534,7 @@ const AdminProblemDetail = () => {
             </Surface>
           </TabsContent>
 
-          {/* Safety Precautions */}
+          {/* Safety */}
           <TabsContent value="safety">
             <Surface intent="neutral" padding="lg" className="space-y-4">
               <div className="flex items-center justify-between gap-4">
@@ -1472,6 +1676,307 @@ const AdminProblemDetail = () => {
                                 size="icon"
                                 className="h-8 w-8 text-muted-foreground hover:text-destructive"
                                 onClick={() => deleteSafety.mutate(s.safety_id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </div>
+            </Surface>
+          </TabsContent>
+
+          {/* Technical Theory */}
+          <TabsContent value="theory">
+            <Surface intent="neutral" padding="lg" className="space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">Technical Theory</h2>
+                  <p className="text-xs text-muted-foreground">
+                    Dokumentasikan teori kerja sistem, mekanisme kegagalan, dan langkah pencegahan untuk keperluan training dan AI.
+                  </p>
+                </div>
+                <Badge variant="outline" className="text-[11px] uppercase tracking-[0.18em]">
+                  <Plus className="mr-1 h-3 w-3" />
+                  Add
+                </Badge>
+              </div>
+
+              <form onSubmit={handleSubmitTheory((values) => createTheory.mutateAsync(values))} className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="theory_title">Judul Teori</Label>
+                  <Input id="theory_title" placeholder="Mis. Prinsip kerja sistem injeksi bahan bakar" {...registerTheory("theory_title")} />
+                  {theoryErrors.theory_title && (
+                    <p className="flex items-center gap-1 text-xs text-destructive">
+                      <AlertCircle className="h-3 w-3" />
+                      {theoryErrors.theory_title.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="technical_explanation">Penjelasan Teknis</Label>
+                  <Textarea
+                    id="technical_explanation"
+                    rows={4}
+                    placeholder="Penjelasan rinci bagaimana sistem bekerja dan bagaimana kegagalan dapat muncul."
+                    {...registerTheory("technical_explanation")}
+                  />
+                  {theoryErrors.technical_explanation && (
+                    <p className="flex items-center gap-1 text-xs text-destructive">
+                      <AlertCircle className="h-3 w-3" />
+                      {theoryErrors.technical_explanation.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="system_operation">Cara Kerja Sistem</Label>
+                    <Textarea
+                      id="system_operation"
+                      rows={3}
+                      placeholder="Ringkasan cara kerja normal sistem terkait."
+                      {...registerTheory("system_operation")}
+                    />
+                    {theoryErrors.system_operation && (
+                      <p className="flex items-center gap-1 text-xs text-destructive">
+                        <AlertCircle className="h-3 w-3" />
+                        {theoryErrors.system_operation.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="failure_mechanism">Mekanisme Kegagalan</Label>
+                    <Textarea
+                      id="failure_mechanism"
+                      rows={3}
+                      placeholder="Bagaimana komponen gagal dan berdampak pada sistem."
+                      {...registerTheory("failure_mechanism")}
+                    />
+                    {theoryErrors.failure_mechanism && (
+                      <p className="flex items-center gap-1 text-xs text-destructive">
+                        <AlertCircle className="h-3 w-3" />
+                        {theoryErrors.failure_mechanism.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="preventive_measures">Langkah Pencegahan</Label>
+                  <Textarea
+                    id="preventive_measures"
+                    rows={3}
+                    placeholder="Maintenance berkala atau kontrol sistem yang dapat mencegah kegagalan."
+                    {...registerTheory("preventive_measures")}
+                  />
+                  {theoryErrors.preventive_measures && (
+                    <p className="flex items-center gap-1 text-xs text-destructive">
+                      <AlertCircle className="h-3 w-3" />
+                      {theoryErrors.preventive_measures.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="reference_links">Referensi (link)</Label>
+                  <Textarea
+                    id="reference_links"
+                    rows={2}
+                    placeholder="Daftar URL / referensi manual pabrikan / artikel yang relevan"
+                    {...registerTheory("reference_links")}
+                  />
+                  {theoryErrors.reference_links && (
+                    <p className="flex items-center gap-1 text-xs text-destructive">
+                      <AlertCircle className="h-3 w-3" />
+                      {theoryErrors.reference_links.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end gap-2">
+                  <Button type="submit" size="sm" variant="hero" disabled={isSubmittingTheory || createTheory.isPending}>
+                    {createTheory.isPending ? "Menyimpan..." : "Simpan Teori"}
+                  </Button>
+                </div>
+              </form>
+
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Daftar Technical Theory</h3>
+                {isLoadingTheories && <p className="text-xs text-muted-foreground">Memuat technical theory...</p>}
+                {!isLoadingTheories && (!theories || theories.length === 0) && (
+                  <p className="text-xs text-muted-foreground">Belum ada technical theory untuk problem ini.</p>
+                )}
+
+                {!isLoadingTheories && theories && theories.length > 0 && (
+                  <div className="overflow-hidden rounded-xl border border-border/60 bg-background/40">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/40">
+                          <TableHead className="w-[200px] text-xs uppercase tracking-[0.16em]">Judul</TableHead>
+                          <TableHead className="text-xs uppercase tracking-[0.16em]">Penjelasan Teknis</TableHead>
+                          <TableHead className="w-[60px] text-right text-xs uppercase tracking-[0.16em]">Aksi</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {theories.map((t) => (
+                          <TableRow key={t.theory_id}>
+                            <TableCell className="text-xs text-muted-foreground">{t.theory_title}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground line-clamp-3">
+                              {t.technical_explanation}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                onClick={() => deleteTheory.mutate(t.theory_id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </div>
+            </Surface>
+          </TabsContent>
+
+          {/* Vehicle Models */}
+          <TabsContent value="vehicles">
+            <Surface intent="neutral" padding="lg" className="space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">Vehicle Models</h2>
+                  <p className="text-xs text-muted-foreground">
+                    Tentukan model kendaraan dan varian mana yang umum mengalami problem ini untuk analisis statistik dan filter.
+                  </p>
+                </div>
+                <Badge variant="outline" className="text-[11px] uppercase tracking-[0.18em]">
+                  <Plus className="mr-1 h-3 w-3" />
+                  Add
+                </Badge>
+              </div>
+
+              <form onSubmit={handleSubmitVehicle((values) => createVehicleModel.mutateAsync(values))} className="space-y-3">
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="manufacturer">Pabrikan</Label>
+                    <Input id="manufacturer" placeholder="Toyota, Honda, Mitsubishi" {...registerVehicle("manufacturer")} />
+                    {vehicleErrors.manufacturer && (
+                      <p className="flex items-center gap-1 text-xs text-destructive">
+                        <AlertCircle className="h-3 w-3" />
+                        {vehicleErrors.manufacturer.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="model_name">Model</Label>
+                    <Input id="model_name" placeholder="Avanza, Civic, Xpander" {...registerVehicle("model_name")} />
+                    {vehicleErrors.model_name && (
+                      <p className="flex items-center gap-1 text-xs text-destructive">
+                        <AlertCircle className="h-3 w-3" />
+                        {vehicleErrors.model_name.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid gap-3 md:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="year_range">Rentang Tahun</Label>
+                    <Input id="year_range" placeholder="2015-2023" {...registerVehicle("year_range")} />
+                    {vehicleErrors.year_range && (
+                      <p className="flex items-center gap-1 text-xs text-destructive">
+                        <AlertCircle className="h-3 w-3" />
+                        {vehicleErrors.year_range.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="engine_type">Tipe Mesin</Label>
+                    <Input id="engine_type" placeholder="Bensin / Diesel / Hybrid / Electric" {...registerVehicle("engine_type")} />
+                    {vehicleErrors.engine_type && (
+                      <p className="flex items-center gap-1 text-xs text-destructive">
+                        <AlertCircle className="h-3 w-3" />
+                        {vehicleErrors.engine_type.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="transmission_type">Transmisi</Label>
+                    <Input id="transmission_type" placeholder="MT / AT / CVT / DCT" {...registerVehicle("transmission_type")} />
+                    {vehicleErrors.transmission_type && (
+                      <p className="flex items-center gap-1 text-xs text-destructive">
+                        <AlertCircle className="h-3 w-3" />
+                        {vehicleErrors.transmission_type.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="market_region">Market Region</Label>
+                  <Input id="market_region" placeholder="Indonesia / Global / JDM / USDM" {...registerVehicle("market_region")} />
+                  {vehicleErrors.market_region && (
+                    <p className="flex items-center gap-1 text-xs text-destructive">
+                      <AlertCircle className="h-3 w-3" />
+                      {vehicleErrors.market_region.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end gap-2">
+                  <Button type="submit" size="sm" variant="hero" disabled={isSubmittingVehicle || createVehicleModel.isPending}>
+                    {createVehicleModel.isPending ? "Menyimpan..." : "Simpan Model"}
+                  </Button>
+                </div>
+              </form>
+
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Daftar Vehicle Models</h3>
+                {isLoadingVehicles && <p className="text-xs text-muted-foreground">Memuat vehicle models...</p>}
+                {!isLoadingVehicles && (!vehicleModels || vehicleModels.length === 0) && (
+                  <p className="text-xs text-muted-foreground">Belum ada model kendaraan untuk problem ini.</p>
+                )}
+
+                {!isLoadingVehicles && vehicleModels && vehicleModels.length > 0 && (
+                  <div className="overflow-hidden rounded-xl border border-border/60 bg-background/40">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/40">
+                          <TableHead className="w-[140px] text-xs uppercase tracking-[0.16em]">Pabrikan</TableHead>
+                          <TableHead className="w-[140px] text-xs uppercase tracking-[0.16em]">Model</TableHead>
+                          <TableHead className="w-[90px] text-xs uppercase tracking-[0.16em]">Tahun</TableHead>
+                          <TableHead className="w-[130px] text-xs uppercase tracking-[0.16em]">Mesin</TableHead>
+                          <TableHead className="w-[110px] text-xs uppercase tracking-[0.16em]">Transmisi</TableHead>
+                          <TableHead className="w-[100px] text-xs uppercase tracking-[0.16em]">Region</TableHead>
+                          <TableHead className="w-[60px] text-right text-xs uppercase tracking-[0.16em]">Aksi</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {vehicleModels.map((m) => (
+                          <TableRow key={m.model_id}>
+                            <TableCell className="text-xs text-muted-foreground">{m.manufacturer}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{m.model_name}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{m.year_range}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{m.engine_type}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{m.transmission_type}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{m.market_region}</TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                onClick={() => deleteVehicleModel.mutate(m.model_id)}
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
